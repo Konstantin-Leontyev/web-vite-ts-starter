@@ -10,6 +10,8 @@
  * 4. Предоставить styled-узел демо-превью `StyledRadioButtonDemo`
  * 5. Предоставить функции `resolveShowcaseWidgetMinInlineSize`
  *    и `resolveShowcasePanelBreakpoint`
+ * 6. Предоставить styled-узел `StyledToolbarChatAction` для кнопки чата
+ *    в превью Toolbar
  *
  * Потребители:
  *  - `src/pages/showcase/index.tsx` — собирает layout витрины и оборачивает карточки
@@ -57,7 +59,7 @@ const SHOWCASE_WIDGET_FULL_ROW_BLOCK_SIZE = '22rem';
 const SHOWCASE_WIDGET_COLUMN_COUNT = 4;
 
 /**
- * SHOWCASE_TOOLBAR_ACTION_COUNT — задаёт число действий в ряду тулбара витрины.
+ * SHOWCASE_TOOLBAR_ACTION_COUNT — задаёт ширину ряда из семи окон для порога карточки.
  * Лупа в это число не входит: она уже ушла в строку поиска.
  * Используется в `resolveShowcaseWidgetMinInlineSize`.
  */
@@ -267,4 +269,17 @@ export const StyledRadioButtonDemo = styled.div`
   display: grid;
   gap: ${getSpacingValue(8)};
   place-content: center;
+`;
+
+/**
+ * StyledToolbarChatAction — задаёт обёртку кнопки чата в превью Toolbar.
+ * Базируется на `<span>`.
+ *
+ * Встроенные стили:
+ *  - `position: relative` — якорь метки `beta` снаружи кнопки
+ *  - `display: grid` — кнопка занимает ячейку, метка лежит поверх
+ */
+export const StyledToolbarChatAction = styled.span`
+  position: relative;
+  display: grid;
 `;

@@ -15,7 +15,7 @@
 import { type ChangeEvent } from 'react';
 
 import { Checkbox } from '@ui/checkbox';
-import { ICON_SIZE_PRESET_KEYS, type IconSizePreset } from '@ui/icon';
+import { type IconSizePreset } from '@ui/icon';
 import { Input } from '@ui/input';
 import { Listbox, type ListboxOption } from '@ui/listbox';
 import { SHAPE_PRESET_KEYS, type ShapePreset } from '@ui/presets';
@@ -34,6 +34,20 @@ import { ShapeListbox } from '../shape-listbox';
 import { StyledSettingsForm } from '../showcase.styles';
 import { SizeListbox } from '../size-listbox';
 import { TextGroup } from '../text-group';
+
+/**
+ * RATING_SIZE_PRESET_KEYS — задаёт перечень размеров звезды.
+ * `nano` в перечень не входит.
+ * Используется в панелях настроек витрины дизайн-системы: `SizeListbox`
+ * принимает его пропом `sizes`.
+ */
+const RATING_SIZE_PRESET_KEYS: readonly IconSizePreset[] = Object.freeze([
+  'micro',
+  'tiny',
+  'small',
+  'normal',
+  'large',
+]);
 
 /**
  * RATING_THRESHOLD_OPTIONS — формирует опции порога из `RATING_VALUES`.
@@ -114,7 +128,7 @@ export function RatingSettings({ onChange, state }: RatingSettingsProps) {
     <StyledSettingsForm onSubmit={(event) => event.preventDefault()}>
       <SizeListbox
         label="Size:"
-        sizes={ICON_SIZE_PRESET_KEYS}
+        sizes={RATING_SIZE_PRESET_KEYS}
         value={state.size}
         onChange={(size) => onChange('size', size)}
       />

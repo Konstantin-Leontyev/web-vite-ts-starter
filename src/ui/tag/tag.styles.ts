@@ -4,8 +4,10 @@
  *
  * Основные задачи:
  * 1. Типизировать пропсы через `TagStyleProps` и `TagSizePreset`
- * 2. Хранить локальный ряд размеров в `tagMinBlockSize`, `tagPaddingInline` и `tagTextSize`
- * 3. Предоставить функцию `getTagTextSize` и перечень `TAG_SIZE_PRESET_KEYS`
+ * 2. Хранить локальный ряд размеров в `tagMinBlockSize`, `tagPaddingInline`,
+ *    `tagTextSize` и `tagGlyphSize`
+ * 3. Предоставить функции `getTagTextSize` и `getTagGlyphText` и перечень
+ *    `TAG_SIZE_PRESET_KEYS`
  * 4. Предоставить styled-узлы `StyledTag` и `StyledTagDot`
  *
  * Потребители:
@@ -43,18 +45,21 @@ import {
 
 /**
  * TagSizePreset — представляет размерный ряд метки.
- * Расширяет канонический `SizePreset` ключом `tiny`, не добавляя его
- * в общий ряд контролов.
+ * Расширяет канонический `SizePreset` ключами `nano`, `micro` и `tiny`,
+ * не добавляя их в общий ряд контролов.
  */
-export type TagSizePreset = 'tiny' | SizePreset;
+export type TagSizePreset = 'micro' | 'nano' | 'tiny' | SizePreset;
 
 /**
  * tagMinBlockSize — хранит минимальную высоту метки для каждого размера ряда.
- * Расширяет `minBlockSize` из `@ui/presets` спредом, добавляя локальный ключ `tiny`.
+ * Расширяет `minBlockSize` из `@ui/presets` спредом, добавляя локальные ключи
+ * `nano`, `micro` и `tiny`.
  */
 const tagMinBlockSize = {
-  ...minBlockSize,
+  nano: 16,
+  micro: 20,
   tiny: 24,
+  ...minBlockSize,
 } as const satisfies Record<TagSizePreset, SpacingValue>;
 
 /**
@@ -69,7 +74,7 @@ export const TAG_SIZE_PRESET_KEYS = Object.freeze(
  * DEFAULT_TAG_SIZE_PRESET — задаёт размер по умолчанию.
  * Метка компактнее контролов, поэтому дефолт мельче канонического.
  */
-const DEFAULT_TAG_SIZE_PRESET: TagSizePreset = 'tiny';
+const DEFAULT_TAG_SIZE_PRESET = 'tiny' as const;
 
 /**
  * getTagMinBlockSize — возвращает значение для CSS-свойства `min-block-size`
@@ -84,34 +89,81 @@ function getTagMinBlockSize(size: TagSizePreset): string {
 
 /**
  * tagPaddingInline — хранит горизонтальные отступы метки для каждого размера ряда.
- * Ключи канона берёт из `padding` в `@ui/presets`, `tiny` задаёт локально.
+ * Ключи канона берёт из `padding` в `@ui/presets`. `nano`, `micro` и `tiny`
+ * задаёт локально.
  */
 const tagPaddingInline = {
+  nano: 4,
+  micro: 6,
+  tiny: 8,
   small: padding.small.inline,
   normal: padding.normal.inline,
   large: padding.large.inline,
-  tiny: 8,
 } as const satisfies Record<TagSizePreset, SpacingValue>;
 
 /**
- * tagTextSize — хранит размер текста для каждого размера ряда метки.
+ * TagTextSizePreset — представляет размеры метки с текстом из общего ряда.
+ * `nano` и `micro` в него не входят.
+ */
+type TagTextSizePreset = 'tiny' | SizePreset;
+
+/**
+ * tagTextSize — хранит размер текста метки для ключей, которые есть в `TextSizePreset`.
  * Расширяет `textSize` из `@ui/presets` спредом, добавляя ключ `tiny`,
  * который использует `thin`, как и `small`.
  */
 const tagTextSize = {
-  ...textSize,
   tiny: 'thin',
-} as const satisfies Record<TagSizePreset, TextSizePreset>;
+  ...textSize,
+} as const satisfies Record<TagTextSizePreset, TextSizePreset>;
 
 /**
  * getTagTextSize — возвращает размер текста по `size`.
  * Подставляет `DEFAULT_TAG_SIZE_PRESET`, когда размер не задан.
+ * `nano` и `micro` не принимает.
  *
- * @param size размер метки
+ * @param size размер метки из общего ряда текста
  * @returns метка размера текста из `TextSizePreset` для текста метки
  */
-export function getTagTextSize(size?: TagSizePreset): TextSizePreset {
+export function getTagTextSize(size?: TagTextSizePreset): TextSizePreset {
   return tagTextSize[size ?? DEFAULT_TAG_SIZE_PRESET];
+}
+
+/**
+ * tagGlyphSize — хранит кегль и высоту строки букв метки для `nano` и `micro`.
+ * Эти буквы только у метки и в общий ряд текста не входят.
+ * Ключ — `nano` или `micro`, значение — пара ключей шкалы из `@ui/spacing`:
+ *  - `fontSize` — кегль
+ *  - `lineHeight` — высота строки
+ */
+const tagGlyphSize = {
+  nano: { fontSize: 8, lineHeight: 12 },
+  micro: { fontSize: 10, lineHeight: 14 },
+} as const satisfies Record<
+  'micro' | 'nano',
+  { fontSize: SpacingValue; lineHeight: SpacingValue }
+>;
+
+/**
+ * getTagGlyphText — возвращает кегль, высоту строки и насыщенность букв
+ * `nano` и `micro`.
+ * Насыщенность та же, что у `thin`: `400`.
+ *
+ * @param size размер метки `nano` или `micro`
+ * @returns кегль и высота строки в rem и насыщенность
+ */
+export function getTagGlyphText(size: 'micro' | 'nano'): {
+  fontSize: string;
+  fontWeight: (typeof textSizePresets)['thin']['fontWeight'];
+  lineHeight: string;
+} {
+  const glyph = tagGlyphSize[size];
+
+  return {
+    fontSize: getSpacingValue(glyph.fontSize),
+    fontWeight: textSizePresets.thin.fontWeight,
+    lineHeight: getSpacingValue(glyph.lineHeight),
+  };
 }
 
 /**
@@ -252,11 +304,15 @@ function getTagStyles(props: TagStyleProps & { theme: AppTheme }): string {
     tone = DEFAULT_TAG_TONE,
   } = props;
   const surface = resolveTagSurface(theme, tone, tinted);
+  const fontSize =
+    size === 'nano' || size === 'micro'
+      ? getTagGlyphText(size).fontSize
+      : textSizePresets[getTagTextSize(size)].fontSize;
 
   return `
     min-block-size: ${getTagMinBlockSize(size)};
     padding-inline: ${getSpacingValue(tagPaddingInline[size])};
-    font-size: ${textSizePresets[getTagTextSize(size)].fontSize};
+    font-size: ${fontSize};
     ${getBorderStyles(theme, showBorder, showShadow, borderTone)}
     border-radius: ${resolveBlockRadius(shape, getTagMinBlockSize(size))};
     background-color: ${surface.backgroundColor};

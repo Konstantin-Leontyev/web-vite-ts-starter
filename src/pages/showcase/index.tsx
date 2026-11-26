@@ -42,7 +42,13 @@ import {
 } from '@ui/date-range-input';
 import { resolveClearProps, type ClearProps } from '@ui/field-clear';
 import { Fieldset } from '@ui/fieldset';
-import { DEFAULT_ICON_POSITION, Icon, getIconPadding } from '@ui/icon';
+import {
+  DEFAULT_ICON_POSITION,
+  Icon,
+  getIconPadding,
+  resolveIconShape,
+  type IconSizePreset,
+} from '@ui/icon';
 import { Input } from '@ui/input';
 import {
   DEFAULT_LISTBOX_APPEARANCE,
@@ -65,7 +71,12 @@ import {
 } from '@ui/listbox';
 import { LocalePicker } from '@ui/locale-picker';
 import { Modal, type ModalAccessibleName } from '@ui/modal';
-import { DEFAULT_SHAPE_PRESET, DEFAULT_SIZE_PRESET, type SizePreset } from '@ui/presets';
+import {
+  DEFAULT_SHAPE_PRESET,
+  DEFAULT_SIZE_PRESET,
+  type ShapePreset,
+  type SizePreset,
+} from '@ui/presets';
 import { ProgressBar } from '@ui/progress-bar';
 import { RadioButton } from '@ui/radio-button';
 import {
@@ -102,6 +113,7 @@ import {
 import { SegmentButton, type SegmentButtonSegments } from '@ui/segment-button';
 import { type SegmentButtonPartsActionIconProps } from '@ui/segment-button-parts';
 import { Sidebar } from '@ui/sidebar';
+import { type SpacingValue } from '@ui/spacing';
 import { Spinner } from '@ui/spinner';
 import { Stepper, type StepperAccessibleName } from '@ui/stepper';
 import { DEFAULT_SURFACE_BACKGROUND } from '@ui/surface';
@@ -171,6 +183,7 @@ import {
   StyledRadioButtonDemo,
   StyledShowcaseWidgetFullRow,
   StyledShowcaseWidgets,
+  StyledToolbarChatAction,
   resolveShowcasePanelBreakpoint,
   resolveShowcaseWidgetMinInlineSize,
 } from './showcase.styles';
@@ -231,14 +244,14 @@ const DEMO_MODAL_BODY_TEXT = 'Place your content here';
 
 /**
  * DEMO_MODAL_CARD_SUBTITLE — задаёт подзаголовок карточки Modal в витрине.
- * Длина как у подзаголовка карточки Toast, чтобы шапки были одной высоты.
+ * Длина как у подзаголовка, чтобы шапки были одной высоты.
  */
 const DEMO_MODAL_CARD_SUBTITLE =
   'Places a dialog over the page and holds focus there until you dismiss it';
 
 /**
  * DEMO_TOAST_CARD_SUBTITLE — задаёт подзаголовок карточки Toast в витрине.
- * Длина как у подзаголовка карточки Modal, чтобы шапки были одной высоты.
+ * Длина как у подзаголовка, чтобы шапки были одной высоты.
  */
 const DEMO_TOAST_CARD_SUBTITLE =
   'Shows a brief notice over the page, then leaves on its own after a while';
@@ -1014,17 +1027,10 @@ const DEFAULT_TOOLBAR_STATE: ToolbarWidgetState = {
     },
     {
       active: false,
-      disabled: false,
-      iconKey: 'clock',
+      disabled: true,
+      iconKey: 'chat',
       iconPadding: getIconPadding(DEFAULT_SIZE_PRESET),
-      title: 'Timestamps',
-    },
-    {
-      active: false,
-      disabled: false,
-      iconKey: 'copy',
-      iconPadding: getIconPadding(DEFAULT_SIZE_PRESET),
-      title: 'Copy transcript',
+      title: 'Chat',
     },
     {
       active: false,
@@ -1322,6 +1328,66 @@ function resolveToolbarPreviewSearchProps(state: ToolbarWidgetState) {
     searchAriaLabel: state.searchTitle,
     searchTitle: state.searchTitle,
   };
+}
+
+/**
+ * ToolbarChatAction — отображает кнопку чата превью Toolbar.
+ * Метка `beta` размера `nano` без точки лежит снаружи кнопки,
+ * абсолютно в верхнем конце строки.
+ * В стартовом ряду действие чата ненажимаемое.
+ *
+ * @param disabled включает недоступное состояние кнопки
+ * @param iconPadding отступ окна иконки
+ * @param label доступное имя кнопки
+ * @param shape форма панели для формы окна
+ * @param size размер окна
+ * @param title текст нативного tooltip
+ * @param borderTone тон рамки при включённой рамке
+ * @param showBorder включает рамку кнопки
+ * @param showShadow включает тень при включённой рамке
+ * @returns обёртка кнопки чата с меткой `beta`
+ */
+function ToolbarChatAction({
+  disabled,
+  iconPadding,
+  label,
+  shape,
+  size,
+  title,
+  ...borderProps
+}: {
+  disabled?: boolean;
+  iconPadding?: SpacingValue;
+  label: string;
+  shape?: ShapePreset;
+  size?: IconSizePreset;
+  title?: string;
+} & ShowBorderProps) {
+  return (
+    <StyledToolbarChatAction>
+      <Icon
+        aria-label={label}
+        as="button"
+        disabled={disabled}
+        padding={iconPadding}
+        shape={resolveIconShape(shape)}
+        size={size}
+        title={title}
+        {...borderProps}
+      >
+        {getIcon('chat')}
+      </Icon>
+      <Tag
+        insetBlockStart={0}
+        insetInlineEnd={0}
+        position="absolute"
+        showDot={false}
+        size="nano"
+      >
+        beta
+      </Tag>
+    </StyledToolbarChatAction>
+  );
 }
 
 /**
@@ -1861,12 +1927,27 @@ export function ShowcasePage() {
     handleTextActionClick
   );
   /**
-   * toolbarActions — формирует ряд из семи иконок превью Toolbar.
-   * Порядок: субтитры, голосовой канал, два языка, эпизоды, часы, копирование
-   * и скачивание.
+   * toolbarActions — формирует ряд превью Toolbar.
+   * Порядок: субтитры, звук, два языка, эпизоды, чат и скачивание.
    * Используется в превью виджета Toolbar.
    */
-  const toolbarActions = toolbar.actions.map(resolveIconButtonRowAction);
+  const toolbarActions = toolbar.actions.map((action) => {
+    if (action.iconKey !== 'chat') {
+      return resolveIconButtonRowAction(action);
+    }
+
+    return {
+      control: (
+        <ToolbarChatAction
+          disabled={action.disabled}
+          iconPadding={action.iconPadding}
+          label={action.title === '' ? action.iconKey : action.title}
+          title={action.title === '' ? undefined : action.title}
+        />
+      ),
+      disabled: action.disabled,
+    };
+  });
   const inputBorderProps: BorderProps = resolveBorderProps(
     input.showBorder,
     input.borderTone,

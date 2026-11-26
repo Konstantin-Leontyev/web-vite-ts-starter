@@ -94,7 +94,7 @@ type IconButtonRowAction =
       ariaExpanded?: never;
       ariaLabel?: never;
       control: ReactNode;
-      disabled?: never;
+      disabled?: boolean;
       icon?: never;
       iconPadding?: never;
       onClick?: never;
@@ -164,7 +164,9 @@ function handleActionClick(
  * @param action действие ряда
  * @returns `true`, когда в действии есть слот `control`
  */
-function isControlAction(action: IconButtonRowAction): action is { control: ReactNode } {
+function isControlAction(
+  action: IconButtonRowAction
+): action is Extract<IconButtonRowAction, { control: ReactNode }> {
   return 'control' in action;
 }
 
@@ -184,7 +186,7 @@ function resolveActionKey(action: IconButtonRowAction, index: number): string {
  * isActionNavigable — возвращает признак участия действия в обходе roving focus.
  *
  * @param action действие ряда или `undefined` при индексе вне ряда
- * @returns `true` у слота `control` и у действия без `disabled` и с доступным именем
+ * @returns `true` у слота `control` без `disabled` и у действия без `disabled` и с доступным именем
  */
 function isActionNavigable(action?: IconButtonRowAction): boolean {
   if (!action) {
@@ -192,7 +194,7 @@ function isActionNavigable(action?: IconButtonRowAction): boolean {
   }
 
   if (isControlAction(action)) {
-    return true;
+    return !action.disabled;
   }
 
   return Boolean(!action.disabled && action.ariaLabel);

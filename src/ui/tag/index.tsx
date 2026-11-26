@@ -35,6 +35,7 @@ import {
   StyledTag,
   StyledTagDot,
   TAG_SIZE_PRESET_KEYS,
+  getTagGlyphText,
   getTagTextSize,
   type TagSizePreset,
   type TagStyleProps,
@@ -90,7 +91,12 @@ export function Tag({
     <StyledTag size={size} tone={tone} {...rest}>
       {showDot && <StyledTagDot dotTone={dotTone} />}
       {Boolean(children) && (
-        <Text ellipsis size={getTagTextSize(size)}>
+        <Text
+          ellipsis
+          {...(size === 'nano' || size === 'micro'
+            ? getTagGlyphText(size)
+            : { size: getTagTextSize(size) })}
+        >
           {children}
         </Text>
       )}

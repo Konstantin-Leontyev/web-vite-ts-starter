@@ -1376,7 +1376,7 @@ export function Table<Row>(props: TableProps<Row>) {
             ref={addSource === 'head' ? headAddButtonRef : footAddButtonRef}
             shape="rounded"
             showBorder
-            size="tiny"
+            size="nano"
             tabIndex={onAddRow && !addRowActive && !editRowActive ? undefined : -1}
             onClick={() => {
               onAddRow?.(addSource);

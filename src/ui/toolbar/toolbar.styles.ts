@@ -66,12 +66,23 @@ export type ToolbarStyleProps = LayoutProps &
   };
 
 /**
+ * ToolbarStyledProps — представляет пропсы стилизации корня Toolbar.
+ *
+ * @property collapsed — включает ширину панели по ряду действий при лупе в ряду.
+ *   В публичные пропсы Toolbar не входит
+ */
+type ToolbarStyledProps = ToolbarStyleProps & {
+  collapsed: boolean;
+};
+
+/**
  * TOOLBAR_PROP_NAMES — объединяет имена layout-пропсов и пропсов стилизации Toolbar.
  */
 const TOOLBAR_PROP_NAMES = new Set<string>([
   ...LAYOUT_PROP_NAMES,
   ...BORDER_PROP_NAMES,
   'background',
+  'collapsed',
   'shape',
   'showSearchField',
   'size',
@@ -116,13 +127,16 @@ export function resolveToolbarActionRowInlineSizePx(
 
 /**
  * resolveToolbarFieldSize — возвращает размер поля поиска по размеру окон действий.
- * `tiny` у поля нет: ближайший размер ряда — `small`.
+ * Для `small`, `normal` и `large` возвращает тот же ключ.
+ * Для `nano`, `micro` и `tiny` возвращает `DEFAULT_SIZE_PRESET`: этих размеров в ряду поля нет.
  *
  * @param size размер окна действия
  * @returns размер для пропа `size` поля поиска
  */
 export function resolveToolbarFieldSize(size: IconSizePreset): SizePreset {
-  return size === 'tiny' ? 'small' : size;
+  return size === 'small' || size === 'normal' || size === 'large'
+    ? size
+    : DEFAULT_SIZE_PRESET;
 }
 
 /**
@@ -183,17 +197,18 @@ function getToolbarStyles(props: ToolbarStyleProps & { theme: AppTheme }): strin
 
 /**
  * StyledToolbar — задаёт корневой узел компонента Toolbar.
- * Базируется на `<div>` и поддерживает все пропсы из `ToolbarStyleProps`.
+ * Базируется на `<div>` и поддерживает все пропсы из `ToolbarStyledProps`.
  *
  * Встроенные стили:
  *  - `display: grid` — раскладка по дефолту проекта
  *  - `row-gap` — зазор ряда всегда длина: `0`, когда строка скрыта, и отступ
  *    панели, когда открыта
  *  - `min-inline-size: max-content` — ширина панели не меньше ряда действий
- *  - `inline-size: max-content` и `justify-self: center` — без поля поиска
- *    ширина по содержимому и центр на родителе
- *  - `inline-size: 100%` и `justify-self: stretch` при поле поиска — ширина
- *    родителя, чтобы сужение родителя доходило до поля
+ *  - `inline-size: max-content` и `justify-self: center` — ширина ряда действий
+ *    и центр на родителе: без поля и когда лупа стоит в ряду, в том числе
+ *    при раскрытом поле. Панель не берёт ширину родителя
+ *  - `inline-size: 100%` и `justify-self: stretch`, когда поле второй строкой
+ *    и лупы в ряду нет — ширина родителя, чтобы сужение доходило до поля
  *  - `min-block-size: min-content` — высота не ниже содержимого
  *  - `padding` — внутренний отступ поверхности
  *  - `overflow: hidden` — обрезает содержимое по скруглению
@@ -205,7 +220,7 @@ function getToolbarStyles(props: ToolbarStyleProps & { theme: AppTheme }): strin
  */
 export const StyledToolbar = styled.div.withConfig({
   shouldForwardProp: (prop) => !TOOLBAR_PROP_NAMES.has(prop),
-})<ToolbarStyleProps>`
+})<ToolbarStyledProps>`
   display: grid;
   row-gap: ${(props) =>
     getSpacingValue(props.showSearchField !== false ? TOOLBAR_ROW_GAP : 0)};
@@ -215,6 +230,7 @@ export const StyledToolbar = styled.div.withConfig({
   min-block-size: min-content;
   ${(props) =>
     props.showSearchField !== false &&
+    !props.collapsed &&
     `
       justify-self: stretch;
       inline-size: 100%;

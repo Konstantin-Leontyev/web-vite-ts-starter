@@ -30,7 +30,7 @@ import { Fragment, type ChangeEvent } from 'react';
 
 import { Button } from '@ui/button';
 import { Checkbox } from '@ui/checkbox';
-import { ICON_SIZE_PRESET_KEYS, getIconPadding, type IconSizePreset } from '@ui/icon';
+import { getIconPadding } from '@ui/icon';
 import { Listbox } from '@ui/listbox';
 import { type SpacingValue } from '@ui/spacing';
 
@@ -46,7 +46,11 @@ import {
 } from '../showcase-labels';
 import { SizeListbox } from '../size-listbox';
 import { TextGroup } from '../text-group';
-import { type IconRowGroupAction } from './icon-row-group';
+import {
+  ICON_ROW_GROUP_PADDING_SIZE_PRESET_KEYS,
+  resolveIconRowPaddingSize,
+  type IconRowGroupAction,
+} from './icon-row-group';
 
 export type { IconRowGroupAction };
 
@@ -55,13 +59,6 @@ export type { IconRowGroupAction };
  * Используется при добавлении действия.
  */
 const ICON_ROW_GROUP_ICON_KEY: IconKey = 'settings';
-
-/**
- * ICON_ROW_GROUP_ICON_PADDING_SIZE — задаёт запасной ключ ряда для контрола отступа
- * окна.
- * Используется, когда текущий отступ не совпадает ни с одним пресетом.
- */
-const ICON_ROW_GROUP_ICON_PADDING_SIZE: IconSizePreset = 'normal';
 
 /**
  * IconRowGroupProps — представляет пропсы компонента IconRowGroup.
@@ -148,10 +145,10 @@ export function IconRowGroup({
 
             <SizeListbox
               label={resolveGroupFieldLabel(actionPrefix, 'padding')}
-              sizes={ICON_SIZE_PRESET_KEYS}
+              sizes={ICON_ROW_GROUP_PADDING_SIZE_PRESET_KEYS}
               value={resolveIconPaddingSizePreset(
                 action.iconPadding,
-                ICON_ROW_GROUP_ICON_PADDING_SIZE
+                resolveIconRowPaddingSize(action.iconPadding)
               )}
               onChange={(size) =>
                 updateAction(index, { iconPadding: getIconPadding(size) })

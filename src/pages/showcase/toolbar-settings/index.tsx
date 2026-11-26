@@ -18,15 +18,11 @@
 import { type ChangeEvent } from 'react';
 
 import { Checkbox } from '@ui/checkbox';
-import {
-  ICON_SIZE_PRESET_KEYS,
-  getIconPadding,
-  type IconPosition,
-  type IconSizePreset,
-} from '@ui/icon';
+import { getIconPadding, type IconPosition, type IconSizePreset } from '@ui/icon';
 import {
   DEFAULT_SHAPE_PRESET,
   SHAPE_PRESET_KEYS,
+  SIZE_PRESET_KEYS,
   type ShapePreset,
   type SizePreset,
 } from '@ui/presets';
@@ -132,9 +128,9 @@ type ToolbarSettingsProps = {
 export function ToolbarSettings({ onChange, state }: ToolbarSettingsProps) {
   return (
     <StyledSettingsForm onSubmit={(event) => event.preventDefault()}>
-      <SizeListbox
+      <SizeListbox<IconSizePreset>
         label="Size:"
-        sizes={ICON_SIZE_PRESET_KEYS}
+        sizes={SIZE_PRESET_KEYS}
         value={state.size}
         onChange={(size) => {
           onChange('size', size);

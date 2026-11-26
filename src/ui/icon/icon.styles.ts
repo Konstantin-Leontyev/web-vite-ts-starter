@@ -21,6 +21,7 @@
  *    `getIconPositionStyles` и `resolveIconStateBackground`
  *  - `@ui/segment-button-parts` — читает `resolveIconStateBackground`
  *  - `@ui/toolbar` — читает `resolveIconShape` для формы действий
+ *    и `getIconSize` для ширины ряда и высоты поверхности
  *  - `@ui/button` и `@ui/search-field` — читают `resolveIconShape` для формы
  *    секции иконки
  *  - `@ui/listbox` и `@ui/range-input` —
@@ -29,6 +30,9 @@
  *  - `@ui/field-clear` — читает `getFieldClearPadding`
  *  - `src/ui/card/card.styles.ts` — читает `getIconSize` для резерва высоты
  *    ряда действий шапки
+ *  - `@ui/rating` — читает `getIconSize` для окна звезды в высоте поверхности
+ *  - `@ui/table` — читает `getIconSize` для окна плюса в шапке
+ *  - `@ui/icon-button-row` — читает `getIconSize` для квадрата запасного слота
  */
 
 import styled from 'styled-components';
@@ -63,18 +67,21 @@ import {
 
 /**
  * IconSizePreset — представляет размерный ряд окна Icon.
- * Расширяет канонический `SizePreset` ключом `tiny` под бокс Checkbox размера
- * `small`, не добавляя его в общий ряд контролов.
+ * Расширяет канонический `SizePreset` ключами `nano`, `micro` и `tiny`,
+ * не добавляя их в общий ряд контролов.
  */
-export type IconSizePreset = 'tiny' | SizePreset;
+export type IconSizePreset = 'micro' | 'nano' | 'tiny' | SizePreset;
 
 /**
  * iconSize — хранит габарит окна иконки для каждого размера ряда.
- * Ключи канона — квадрат контрола из `minBlockSize`. `tiny` — окно `12`.
- * Используется в иконочных кнопках Table: добавление строки и шеврон группы.
+ * `nano` — окно `12`, `micro` — `24`, `tiny` — `28`.
+ * Ключи канона — квадрат контрола из `minBlockSize`.
+ * Каждое окно берёт габарит через `getIconSize`.
  */
 const iconSize = {
-  tiny: 12,
+  nano: 12,
+  micro: 24,
+  tiny: 28,
   ...minBlockSize,
 } as const satisfies Record<IconSizePreset, SpacingValue>;
 
@@ -99,15 +106,17 @@ export function getIconSize(size: IconSizePreset): SpacingValue {
 
 /**
  * iconPadding — хранит внутренний отступ окна иконки для каждого размера ряда.
- * Вместе с квадратом из `iconSize` задаёт окно под svg. У `tiny` отступ `0`:
- * глиф с оптическим внутренним отступом viewBox читается на боксе `tiny`
+ * Вместе с квадратом из `iconSize` задаёт окно под svg. У `nano` отступ `0`:
+ * глиф с оптическим внутренним отступом `viewBox` читается на боксе `nano`
  * без дополнительного отступа.
  */
 const iconPadding = {
-  large: 8,
-  normal: 6,
+  nano: 0,
+  micro: 4,
+  tiny: 4,
   small: 4,
-  tiny: 0,
+  normal: 6,
+  large: 8,
 } as const satisfies Record<IconSizePreset, SpacingValue>;
 
 /**
@@ -146,8 +155,8 @@ export function getFieldClearPadding(size: SizePreset): SpacingValue {
 /**
  * fieldClearOutlineOffset — хранит `outline-offset` тихого крестика.
  * Штрих `2` стоит по середине отступа: `small` `-6px`, `normal` `-7px`,
- * `large` `-8px`. Размер `tiny` в таблицу не входит: тихий крестик его не берёт,
- * для него сдвиг — `OUTLINE_OFFSET` со знаком минус.
+ * `large` `-8px`. `nano`, `micro` и `tiny` таблицу не читают: тихий крестик
+ * их не берёт, для них сдвиг — `OUTLINE_OFFSET` со знаком минус.
  */
 const fieldClearOutlineOffset = {
   small: '-6px',
@@ -156,11 +165,11 @@ const fieldClearOutlineOffset = {
 } as const satisfies Record<SizePreset, string>;
 
 /**
- * ICON_TINY_ROUNDED_RADIUS — задаёт радиус формы `rounded` для размера `tiny`.
+ * ICON_NANO_ROUNDED_RADIUS — задаёт радиус формы `rounded` для размера `nano`.
  * Паритет с боксом Checkbox размера `small`. Ключи канона берут радиус из
  * `resolveBlockRadius`.
  */
-const ICON_TINY_ROUNDED_RADIUS = 4;
+const ICON_NANO_ROUNDED_RADIUS = 4;
 
 /**
  * IconShapePreset — представляет форму окна иконки.
@@ -199,7 +208,7 @@ export function resolveIconShape(
  * 1. Для `square` отдаёт `0`
  * 2. Для `round` отдаёт `50%`: круг при любом габарите, в том числе через layout
  *    `inlineSize`/`blockSize`
- * 3. Для `rounded` при `tiny` — `ICON_TINY_ROUNDED_RADIUS`; иначе —
+ * 3. Для `rounded` при `nano` — `ICON_NANO_ROUNDED_RADIUS`; иначе —
  *    `resolveBlockRadius` с формой `rounded` и габаритом окна
  *
  * @param shape форма окна иконки
@@ -215,8 +224,8 @@ function resolveIconBorderRadius(shape: IconShapePreset, size: IconSizePreset): 
     return '50%';
   }
 
-  if (size === 'tiny') {
-    return getSpacingValue(ICON_TINY_ROUNDED_RADIUS);
+  if (size === 'nano') {
+    return getSpacingValue(ICON_NANO_ROUNDED_RADIUS);
   }
 
   return resolveBlockRadius('rounded', getSpacingValue(getIconSize(size)));
@@ -604,7 +613,9 @@ function getIconStyles(props: IconStyledProps & { theme: AppTheme }): string {
   }
 
   const quietOutlineOffset =
-    size === 'tiny' ? `-${OUTLINE_OFFSET}` : fieldClearOutlineOffset[size];
+    size === 'small' || size === 'normal' || size === 'large'
+      ? fieldClearOutlineOffset[size]
+      : `-${OUTLINE_OFFSET}`;
 
   styles.push(
     `&[data-slot='clear']:not([data-quiet]):focus-visible { outline: none; }`,

@@ -5,7 +5,7 @@
  * Основные задачи:
  * 1. Типизировать пропсы через `TableStyleProps`
  * 2. Хранить габарит спейсера лид-слота шапки в `tableHeaderMarkSize`:
- *    бокс Checkbox `small` и окно Icon `tiny`
+ *    бокс Checkbox `small` и окно Icon `nano`
  * 3. Предоставить дефолты `DEFAULT_TABLE_SIZE_PRESET`,
  *    `DEFAULT_TABLE_SHOW_BORDER`, `DEFAULT_TABLE_HOVER_HIGHLIGHT` и `DEFAULT_TABLE_STRIPED`
  * 4. Предоставить styled-узлы `StyledTableClip`, `StyledTable`, `StyledTableCol`,
@@ -74,10 +74,10 @@ type TableHeaderMark = 'add' | 'checkbox';
 
 /**
  * tableHeaderMarkSize — хранит габарит спейсера лид-слота шапки.
- * `checkbox` — бокс Checkbox `small`. `add` — окно Icon `tiny`.
+ * `checkbox` — бокс Checkbox `small`. `add` — окно Icon `nano`.
  */
 const tableHeaderMarkSize = {
-  add: getIconSize('tiny'),
+  add: getIconSize('nano'),
   checkbox: checkboxSizePresets.small.size,
 } as const satisfies Record<TableHeaderMark, SpacingValue>;
 
@@ -552,7 +552,7 @@ function getTableHeaderMarkSpacerStyles(mark: TableHeaderMark): string {
 
 /**
  * StyledTableHeaderMarkSpacer — задаёт спейсер лид-слота шапки компонента Table.
- * Базируется на `<span>`. Резервирует габарит бокса Checkbox или окна Icon `tiny`
+ * Базируется на `<span>`. Резервирует габарит бокса Checkbox или окна Icon `nano`
  * в неинтерактивной копии шапки и в add/edit-ячейках keyword-колонки.
  *
  * Встроенные стили:

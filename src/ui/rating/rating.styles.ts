@@ -68,9 +68,12 @@ const RATING_STAR_GAP: SpacingValue = 8;
  * Ключ — размер из `IconSizePreset`, значение — пара ключей шкалы из `@ui/spacing`:
  *  - `fontSize` — кегль
  *  - `lineHeight` — высота строки
+ * Кегль и высота строки равны стороне глифа окна того же размера.
  */
 const ratingTitleText = {
-  tiny: { fontSize: 12, lineHeight: 12 },
+  nano: { fontSize: 12, lineHeight: 12 },
+  micro: { fontSize: 16, lineHeight: 16 },
+  tiny: { fontSize: 20, lineHeight: 20 },
   small: { fontSize: 24, lineHeight: 24 },
   normal: { fontSize: 28, lineHeight: 28 },
   large: { fontSize: 32, lineHeight: 32 },

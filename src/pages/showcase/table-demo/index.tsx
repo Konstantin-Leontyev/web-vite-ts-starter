@@ -65,7 +65,7 @@ const ROW_ACTION_SIZE_PRESET: SizePreset = 'small';
  * GROUP_EXPANDER_SIZE_PRESET — задаёт `size` кнопки раскрытия группы.
  * Используется в expander голов групп демо-таблицы.
  */
-const GROUP_EXPANDER_SIZE_PRESET: IconSizePreset = 'tiny';
+const GROUP_EXPANDER_SIZE_PRESET: IconSizePreset = 'nano';
 
 /**
  * GROUP_EXPANDER_SHAPE — задаёт `shape` кнопки раскрытия группы.

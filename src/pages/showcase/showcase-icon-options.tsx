@@ -12,8 +12,10 @@
  * Потребители:
  *  - панели настроек витрины — выбирают иконку через `ICON_OPTIONS`:
  *     - `src/pages/showcase/button-settings/index.tsx`
+ *     - `src/pages/showcase/listbox-settings/index.tsx`
  *     - `src/pages/showcase/search-field-settings/index.tsx`
  *     - `src/pages/showcase/segment-button-settings/index.tsx`
+ *     - `src/pages/showcase/toolbar-settings/index.tsx`
  *  - панель Icon и сателлит IconRowGroup — выбирают иконку через `ICON_OPTIONS`
  *    и ключ ряда отступа через `resolveIconPaddingSizePreset`:
  *     - `src/pages/showcase/icon-settings/index.tsx`
@@ -30,6 +32,9 @@ import {
   AddCircleIcon,
   AiIcon,
   ChatIcon,
+  ChatRoundCheckIcon,
+  CheckCircleIcon,
+  CheckSquareIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   ClockIcon,
@@ -41,6 +46,7 @@ import {
   EpisodeIcon,
   PaperclipIcon,
   PlusIcon,
+  RestartIcon,
   RoundArrowUpIcon,
   SearchIcon,
   SettingsIcon,
@@ -63,6 +69,9 @@ const ICONS = {
   'add-circle': () => <AddCircleIcon />,
   ai: () => <AiIcon />,
   chat: () => <ChatIcon />,
+  'chat-round-check': () => <ChatRoundCheckIcon />,
+  'check-circle': () => <CheckCircleIcon />,
+  'check-square': () => <CheckSquareIcon />,
   close: () => <CloseIcon />,
   'chevron-down': () => <ChevronDownIcon />,
   'chevron-up': () => <ChevronUpIcon />,
@@ -74,6 +83,7 @@ const ICONS = {
   episode: () => <EpisodeIcon />,
   paperclip: () => <PaperclipIcon />,
   plus: () => <PlusIcon />,
+  restart: () => <RestartIcon />,
   'round-arrow-up': () => <RoundArrowUpIcon />,
   upload: () => <UploadIcon />,
   search: () => <SearchIcon />,
@@ -144,8 +154,8 @@ export const LIST_OPTIONS: readonly ListboxOption[] = Object.freeze(
 
 /**
  * ICON_OPTIONS — формирует опции Listbox с иконкой и подписью из ключей `ICONS`.
- * Используется в выборе иконки в настройках Button, Icon, SearchField, SegmentButton
- * и IconRowGroup и в превью Listbox с иконками.
+ * Используется в выборе иконки в настройках Button, Icon, Listbox, SearchField,
+ * SegmentButton, Toolbar и IconRowGroup и в превью Listbox с иконками.
  */
 export const ICON_OPTIONS: readonly ListboxOption[] = Object.freeze(
   Object.keys(ICONS).map((key) => ({

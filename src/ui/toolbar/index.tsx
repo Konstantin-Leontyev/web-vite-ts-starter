@@ -49,7 +49,9 @@
  *    обводка есть
  *  - тень поля поиска через проп `showSearchFieldShadow`. Без пропа тень есть.
  *    При `showSearchFieldBorder={false}` не собирается
- *  - размер поля поиска через проп `searchSize`. Без пропа берётся размер окон
+ *  - размер поля поиска через проп `searchSize`. Без пропа для `small`,
+ *    `normal` и `large` берётся тот же ключ. `nano`, `micro` и `tiny`
+ *    в ряд поля не входят: берётся `DEFAULT_SIZE_PRESET`
  *  - мягкую заливку поля поиска через проп `tinted`. Без пропа заливка включена
  *  - доступное имя для скринридера через проп `ariaLabel`
  *
@@ -140,7 +142,9 @@ import {
  * @property searchPlaceholder — плейсхолдер поля поиска. При `showSearchField={false}`
  *   не собирается
  * @property searchShape — форма поля поиска. Без пропа берётся форма панели
- * @property searchSize — размер поля. Без пропа берётся размер окон
+ * @property searchSize — размер поля. Без пропа для `small`, `normal` и `large`
+ *   берётся тот же ключ. `nano`, `micro` и `tiny` в ряд поля не входят:
+ *   берётся `DEFAULT_SIZE_PRESET`
  * @property searchTitle — подсказка кнопки поиска. Без пропа — `Search`.
  *   Пустая строка или пробелы атрибут `title` не ставят. Имя в `title` не
  *   подставляется. При `showSearchField={false}` не собирается
@@ -600,6 +604,7 @@ function Toolbar({
   return (
     <StyledToolbar
       aria-label={ariaLabel}
+      collapsed={isCollapsed}
       ref={setRootRef}
       role="toolbar"
       shape={shape}

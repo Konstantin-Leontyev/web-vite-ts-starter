@@ -30,6 +30,10 @@ import { type TonePreset } from '@ui/tones';
 
 import { BorderGroup } from '../border-group';
 import { IconGroup } from '../icon-group';
+import {
+  ICON_ROW_GROUP_PADDING_SIZE_PRESET_KEYS,
+  resolveIconRowPaddingSize,
+} from '../icon-row-group/icon-row-group';
 import { ShapeListbox } from '../shape-listbox';
 import {
   ICON_OPTIONS,
@@ -143,8 +147,11 @@ export function IconSettings({ onChange, state }: IconSettingsProps) {
 
       <SizeListbox
         label="Padding:"
-        sizes={ICON_SIZE_PRESET_KEYS}
-        value={resolveIconPaddingSizePreset(state.padding, state.size)}
+        sizes={ICON_ROW_GROUP_PADDING_SIZE_PRESET_KEYS}
+        value={resolveIconPaddingSizePreset(
+          state.padding,
+          resolveIconRowPaddingSize(state.padding)
+        )}
         onChange={(size) => onChange('padding', getIconPadding(size))}
       />
 

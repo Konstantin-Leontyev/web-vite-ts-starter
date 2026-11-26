@@ -6,8 +6,7 @@
  * 1. Реэкспортировать компоненты иконок набора
  *
  * Потребители:
- *  - страницы, виджеты и контролы приложения, например Header и Sidebar —
- *    импортируют иконки через `@icons`
+ *  - компоненты приложения, например Header, Sidebar и Listbox — импортируют иконки через `@icons`
  *  - `src/pages/showcase/showcase-icon-options.tsx` — собирает опции витрины
  */
 
@@ -16,7 +15,10 @@ export { AiIcon } from './ai';
 export { AvatarIcon } from './avatar';
 export { CalendarIcon } from './calendar';
 export { ChatIcon } from './chat';
+export { ChatRoundCheckIcon } from './chat-round-check';
+export { CheckCircleIcon } from './check-circle';
 export { CheckIcon } from './check';
+export { CheckSquareIcon } from './check-square';
 export { ChevronDoubleLeftIcon } from './chevron-double-left';
 export { ChevronDoubleRightIcon } from './chevron-double-right';
 export { ChevronDownIcon } from './chevron-down';
@@ -33,6 +35,7 @@ export { EarthIcon } from './earth';
 export { EpisodeIcon } from './episode';
 export { PaperclipIcon } from './paperclip';
 export { PlusIcon } from './plus';
+export { RestartIcon } from './restart';
 export { RoundArrowUpIcon } from './round-arrow-up';
 export { SearchIcon } from './search';
 export { SettingsIcon } from './settings';
