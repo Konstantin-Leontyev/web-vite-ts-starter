@@ -27,6 +27,7 @@
  *  - кнопку сброса через проп `showClearButton`. Дефолт — сброс есть. Кнопка
  *    появляется при непустом значении
  *  - обработчик сброса значения через проп `onClear`
+ *  - обработчик клика по секции иконки через проп `onIconClick`
  *  - доступное имя кнопки сброса через проп `clearAriaLabel`. Без пропа —
  *    `Clear search`. Пустая строка остаётся этой фразой
  *
@@ -307,6 +308,7 @@ function resolveSearchFieldIconProps(
  * @property label — подпись над полем
  * @property onChange — обработчик изменения значения
  * @property onClear — обработчик сброса значения
+ * @property onIconClick — обработчик клика по секции иконки
  * @property value — контролируемое значение
  */
 type SearchFieldProps = {
@@ -314,6 +316,7 @@ type SearchFieldProps = {
   label?: string;
   onChange: ChangeEventHandler<HTMLInputElement>;
   onClear: () => void;
+  onIconClick?: () => void;
   value: string;
 } & ClearProps &
   SearchFieldIconProps &
@@ -351,6 +354,7 @@ function SearchField({
   label,
   onChange,
   onClear,
+  onIconClick,
   placeholder = DEFAULT_SEARCH_FIELD_PLACEHOLDER,
   shape,
   showBorder,
@@ -372,6 +376,9 @@ function SearchField({
   const hasClear = showClearButton && value.length > 0;
   const isIconStart = iconPosition === 'start';
 
+  /**
+   * handleClear — очищает текст и оставляет курсор в поле.
+   */
   function handleClear(): void {
     onClear();
     inputRef.current?.focus();
@@ -399,6 +406,10 @@ function SearchField({
 
     if (target instanceof Element && target.closest('[data-slot="clear"]')) {
       return;
+    }
+
+    if (target instanceof Element && target.closest('[data-slot="icon"]')) {
+      onIconClick?.();
     }
 
     event.preventDefault();

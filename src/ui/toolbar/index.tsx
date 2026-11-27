@@ -19,6 +19,10 @@
  *    `control`
  *  - поле поиска через проп `showSearchField`. Без пропа поле есть.
  *    `showSearchField={false}` гасит хвост поиска, в том числе `searchPlaceholder`
+ *  - размещение поля поиска через проп `searchPlacement`. Без пропа — `vertical`:
+ *    поле второй строкой и схлопывание по ширине родителя. `horizontal` выезжает
+ *    тем же полем из лупы ряда вправо поверх кнопок. Высота панели не растёт,
+ *    порога и второй строки нет
  *  - обработчик изменения текста поиска через проп `onSearchChange`. Панель
  *    хранит текст сама. При выключенном поиске обработчик не собирается.
  *    Витрина его не подключает
@@ -57,11 +61,12 @@
  *
  * Основные задачи:
  * 1. Экспортировать компонент Toolbar, функции `resolveToolbarActionRowInlineSizePx`
- *    и `resolveToolbarFieldSize` и дефолт `DEFAULT_TOOLBAR_SEARCH_TITLE`
+ *    и `resolveToolbarFieldSize`, дефолты `DEFAULT_TOOLBAR_SEARCH_TITLE` и
+ *    `DEFAULT_TOOLBAR_SEARCH_PLACEMENT` и тип `ToolbarSearchPlacement`
  * 2. Типизировать пропсы через `ToolbarProps`
  * 3. Выставлять `role="toolbar"` и `aria-label` из пропа `ariaLabel` и включать
  *    roving focus у ряда действий
- * 4. Схлопывать поле поиска по ширине родителя. Порог — ширина ряда вместе
+ * 4. При размещении `vertical` схлопывать поле поиска по ширине родителя. Порог — ширина ряда вместе
  *    с иконкой поиска. Ширина родителя — content-box из `ResizeObserver`, без
  *    padding родителя. При ширине не меньше порога иконка встаёт на индекс 0
  *    и поле прячется. Клик, Enter или пробел по лупе ставит курсор в поле.
@@ -70,6 +75,20 @@
  *    падает на страницу. Пока ширина родителя неизвестна или меньше порога,
  *    иконки в ряду нет и поле остаётся второй строкой. У скрытой строки `inert`.
  *    Пока ряд не сжат, флаг раскрытия выключен
+ * 5. При размещении `horizontal` выезжать тем же полем из лупы ряда вправо
+ *    поверх кнопок. Высота панели не растёт, порога и второй строки нет.
+ *    Пока поле едет вперёд, обводки нет. Обводка и курсор появляются, когда
+ *    кончился переход `clip-path`. Закрытие сначала гасит обводку: поле ещё
+ *    целиком на месте, идёт переход `outline-color` той же длительности.
+ *    По его концу начинается уезд `clip-path`. Кнопка перестаёт быть нажатой,
+ *    только когда поле уехало.
+ *    Закрывают Escape, лупа внутри поля и клик мимо. Клик мимо только у
+ *    горизонтали. На вертикали клик мимо поле не прячет. Нажатие, начавшееся
+ *    на крестике, кликом мимо не считается. Крестик очищает текст и оставляет
+ *    курсор в поле. Видимая лупа — кнопка ряда, она выше поля. Постоянное
+ *    нажатие включается на `pointerdown` и пробел и держится, пока поле не
+ *    вернулось целиком. Если щелчка не было, нажатие не остаётся. Вертикаль
+ *    этот признак не берёт
  *
  * Потребители:
  *  - `src/pages/showcase/showcase.styles.ts` — считает ширину ряда действий
@@ -79,6 +98,8 @@
 
 import {
   useCallback,
+  useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -87,6 +108,8 @@ import {
   type ComponentPropsWithRef,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
+  type TransitionEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -115,9 +138,11 @@ import {
   StyledToolbar,
   StyledToolbarSearchAction,
   StyledToolbarSearchClip,
+  StyledToolbarSearchLayer,
   StyledToolbarSearchRow,
   resolveToolbarActionRowInlineSizePx,
   resolveToolbarFieldSize,
+  type ToolbarSearchPlacement,
   type ToolbarStyleProps,
 } from './toolbar.styles';
 
@@ -141,6 +166,8 @@ import {
  * @property searchDisabled — включает недоступное состояние поля поиска
  * @property searchPlaceholder — плейсхолдер поля поиска. При `showSearchField={false}`
  *   не собирается
+ * @property searchPlacement — размещение поля поиска. Без пропа — `vertical`.
+ *   `horizontal` выезжает из лупы ряда вправо поверх кнопок, высота панели не растёт
  * @property searchShape — форма поля поиска. Без пропа берётся форма панели
  * @property searchSize — размер поля. Без пропа для `small`, `normal` и `large`
  *   берётся тот же ключ. `nano`, `micro` и `tiny` в ряд поля не входят:
@@ -160,6 +187,7 @@ type ToolbarSearchProps =
       searchAriaLabel?: string;
       searchDisabled?: boolean;
       searchPlaceholder?: string;
+      searchPlacement?: ToolbarSearchPlacement;
       searchShape?: ShapePreset;
       searchSize?: SizePreset;
       searchTitle?: string;
@@ -181,6 +209,7 @@ type ToolbarSearchProps =
       searchFieldIconPosition?: never;
       searchFieldIconTone?: never;
       searchPlaceholder?: never;
+      searchPlacement?: never;
       searchShape?: never;
       searchSize?: never;
       searchTitle?: never;
@@ -224,6 +253,12 @@ const DEFAULT_TOOLBAR_SEARCH_ARIA_LABEL = 'Search';
 const DEFAULT_TOOLBAR_SEARCH_CLEAR_ARIA_LABEL = 'Clear search';
 
 /**
+ * DEFAULT_TOOLBAR_SEARCH_PLACEMENT — задаёт размещение `vertical` по умолчанию.
+ * Используется, когда вызывающий код не передал проп `searchPlacement`.
+ */
+const DEFAULT_TOOLBAR_SEARCH_PLACEMENT: ToolbarSearchPlacement = 'vertical';
+
+/**
  * DEFAULT_TOOLBAR_SEARCH_TITLE — задаёт подсказку кнопки поиска по умолчанию.
  * Используется, когда вызывающий код не передал проп `searchTitle`.
  */
@@ -252,6 +287,7 @@ type ToolbarCollapsibleRow = {
  * @property active — включает раскрытое поле поиска
  * @property iconShape — форма окна иконки
  * @property onClick — обработчик клика по иконке поиска
+ * @property raised — включает положение кнопки выше горизонтального поля
  * @property showBorder — включает рамку окна
  * @property showShadow — включает тень окна при включённой рамке
  * @property size — размер окна иконки
@@ -260,12 +296,20 @@ type ToolbarSearchActionProps = {
   active: boolean;
   iconShape: IconShapePreset;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  raised: boolean;
   showBorder?: boolean;
   showShadow?: boolean;
   size?: IconSizePreset;
 } & Pick<
   ComponentPropsWithRef<'button'>,
-  'aria-controls' | 'aria-expanded' | 'aria-label' | 'ref' | 'title'
+  | 'aria-controls'
+  | 'aria-expanded'
+  | 'aria-label'
+  | 'onBlur'
+  | 'onKeyDown'
+  | 'onPointerDown'
+  | 'ref'
+  | 'title'
 >;
 
 /**
@@ -342,7 +386,11 @@ function ToolbarSearchAction({
   'aria-expanded': ariaExpanded,
   'aria-label': ariaLabel,
   iconShape,
+  onBlur,
   onClick,
+  onKeyDown,
+  onPointerDown,
+  raised,
   ref,
   showBorder,
   showShadow,
@@ -352,7 +400,7 @@ function ToolbarSearchAction({
   const borderProps = resolveBorderProps(Boolean(showBorder), undefined, showShadow);
 
   return (
-    <StyledToolbarSearchAction>
+    <StyledToolbarSearchAction raised={raised}>
       <Icon
         active={active}
         aria-controls={ariaControls}
@@ -363,7 +411,10 @@ function ToolbarSearchAction({
         shape={iconShape}
         size={size}
         title={title}
+        onBlur={onBlur}
         onClick={onClick}
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
         {...borderProps}
       >
         <SearchIcon />
@@ -384,6 +435,7 @@ function ToolbarSearchAction({
 function Toolbar({
   actions,
   ariaLabel,
+  background,
   onSearchChange,
   ref,
   searchAriaLabel,
@@ -395,6 +447,7 @@ function Toolbar({
   searchFieldIconPosition,
   searchFieldIconTone,
   searchPlaceholder,
+  searchPlacement = DEFAULT_TOOLBAR_SEARCH_PLACEMENT,
   searchShape,
   searchSize,
   searchTitle = DEFAULT_TOOLBAR_SEARCH_TITLE,
@@ -412,13 +465,18 @@ function Toolbar({
   ...rest
 }: ToolbarProps) {
   const [isQueryFocused, setIsQueryFocused] = useState(false);
+  const [isSearchHeld, setIsSearchHeld] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [parentInlineSize, setParentInlineSize] = useState<null | number>(null);
   const [query, setQuery] = useState('');
+  const [searchSlide, setSearchSlide] = useState<
+    'closed' | 'closing' | 'fading' | 'open' | 'opening'
+  >('closed');
   const parentInlineSizeRef = useRef<null | number>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const searchActionRef = useRef<HTMLButtonElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchRowRef = useRef<HTMLDivElement | null>(null);
   const shouldFocusQueryRef = useRef(false);
   const searchFieldId = useId();
   const setRootRef = useCallback(
@@ -428,6 +486,11 @@ function Toolbar({
     },
     [ref]
   );
+  const isHorizontal = searchPlacement === 'horizontal';
+  const isSearchActionPressed = isHorizontal
+    ? isSearchHeld || searchSlide !== 'closed'
+    : isSearchOpen;
+  const isSearchExpanded = isHorizontal ? searchSlide !== 'closed' : isSearchOpen;
 
   /**
    * Следит за content-box родителя: порог схлопывания считается от этой ширины,
@@ -490,19 +553,158 @@ function Toolbar({
     setIsQueryFocused(true);
   }
 
+  function beginHorizontalSearchClose(): void {
+    if (searchSlide !== 'open') {
+      return;
+    }
+
+    setSearchSlide('fading');
+  }
+
+  function beginVerticalSearchClose(): void {
+    setIsSearchOpen(false);
+    searchActionRef.current?.focus();
+  }
+
   function handleQueryKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (event.key !== 'Escape' || !isSearchOpen) {
+    if (event.key !== 'Escape') {
+      return;
+    }
+
+    if (isHorizontal) {
+      if (searchSlide !== 'open') {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      beginHorizontalSearchClose();
+
+      return;
+    }
+
+    if (!isSearchOpen) {
       return;
     }
 
     event.preventDefault();
     event.stopPropagation();
-    setIsSearchOpen(false);
-    searchActionRef.current?.focus();
+    beginVerticalSearchClose();
+  }
+
+  /**
+   * handleSearchRowTransitionEnd — заканчивает такт по концу перехода контрола.
+   * Конец `outline-color` начинает уезд. Конец выезда `clip-path` открывает
+   * обводку и курсор. Конец уезда снимает нажатие, когда поле вернулось целиком.
+   *
+   * @param event окончание перехода строки поля
+   */
+  function handleSearchRowTransitionEnd(event: TransitionEvent<HTMLDivElement>): void {
+    if (!isHorizontal) {
+      return;
+    }
+
+    if (
+      event.propertyName === 'outline-color' &&
+      event.target === event.currentTarget &&
+      searchSlide === 'fading'
+    ) {
+      setSearchSlide('closing');
+
+      return;
+    }
+
+    if (event.target !== event.currentTarget || event.propertyName !== 'clip-path') {
+      return;
+    }
+
+    if (searchSlide === 'opening') {
+      setSearchSlide('open');
+
+      return;
+    }
+
+    if (searchSlide !== 'closing') {
+      return;
+    }
+
+    const row = searchRowRef.current;
+    const active = row?.ownerDocument.activeElement;
+
+    if (row && active instanceof Node && row.contains(active)) {
+      searchActionRef.current?.focus();
+    }
+
+    setSearchSlide('closed');
+  }
+
+  function releaseSearchHold(event: globalThis.PointerEvent): void {
+    const button = searchActionRef.current;
+    const { target } = event;
+
+    window.removeEventListener('pointerup', releaseSearchHold);
+    window.removeEventListener('pointercancel', cancelSearchHold);
+
+    if (button && target instanceof Node && button.contains(target)) {
+      return;
+    }
+
+    setIsSearchHeld(false);
+  }
+
+  function cancelSearchHold(): void {
+    window.removeEventListener('pointerup', releaseSearchHold);
+    window.removeEventListener('pointercancel', cancelSearchHold);
+    setIsSearchHeld(false);
+  }
+
+  function handleSearchPointerDown(event: PointerEvent<HTMLButtonElement>): void {
+    if (event.button !== 0) {
+      return;
+    }
+
+    setIsSearchHeld(true);
+    window.addEventListener('pointerup', releaseSearchHold);
+    window.addEventListener('pointercancel', cancelSearchHold);
+  }
+
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+    if (event.code !== 'Space') {
+      return;
+    }
+
+    setIsSearchHeld(true);
+  }
+
+  function handleSearchBlur(): void {
+    if (searchSlide === 'closed') {
+      setIsSearchHeld(false);
+    }
   }
 
   function handleSearchToggle(event: MouseEvent<HTMLButtonElement>): void {
     event.stopPropagation();
+
+    if (isHorizontal) {
+      setIsSearchHeld(false);
+
+      if (searchSlide === 'closed' || searchSlide === 'closing') {
+        shouldFocusQueryRef.current = true;
+        setSearchSlide('opening');
+
+        return;
+      }
+
+      if (searchSlide === 'open') {
+        beginHorizontalSearchClose();
+
+        return;
+      }
+
+      setSearchSlide('closing');
+
+      return;
+    }
 
     if (isSearchOpen) {
       setIsSearchOpen(false);
@@ -523,14 +725,18 @@ function Toolbar({
   const searchAction: IconButtonRowAction = {
     control: (
       <ToolbarSearchAction
-        active={isSearchOpen}
+        active={isSearchActionPressed}
         aria-controls={searchFieldId}
-        aria-expanded={isSearchOpen}
+        aria-expanded={isSearchExpanded}
         aria-label={searchName}
         iconShape={actionShape}
+        raised={isHorizontal}
         ref={searchActionRef}
         title={searchTitle.trim() === '' ? undefined : searchTitle}
+        onBlur={isHorizontal ? handleSearchBlur : undefined}
         onClick={handleSearchToggle}
+        onKeyDown={isHorizontal ? handleSearchKeyDown : undefined}
+        onPointerDown={isHorizontal ? handleSearchPointerDown : undefined}
       />
     ),
   };
@@ -542,12 +748,24 @@ function Toolbar({
     rest
   );
   const isCollapsed =
+    !isHorizontal &&
     collapsibleRows.length > 0 &&
     parentInlineSize !== null &&
     parentInlineSize >= requiredInlineSizePx;
 
   useLayoutEffect(() => {
     if (!shouldFocusQueryRef.current) {
+      return;
+    }
+
+    if (isHorizontal) {
+      if (searchSlide !== 'open') {
+        return;
+      }
+
+      shouldFocusQueryRef.current = false;
+      searchInputRef.current?.focus({ focusVisible: true });
+
       return;
     }
 
@@ -558,7 +776,68 @@ function Toolbar({
     }
 
     searchInputRef.current?.focus();
-  }, [isCollapsed, isSearchOpen]);
+  }, [isCollapsed, isHorizontal, isSearchOpen, searchSlide]);
+
+  const isSearchDismissable = isHorizontal && searchSlide === 'open';
+  const dismissOpenSearch = useEffectEvent(() => {
+    beginHorizontalSearchClose();
+  });
+
+  /**
+   * Клик мимо закрывает горизонтальное поле, только когда оно уже выехало.
+   * Нажатие, начавшееся на поле, лупе ряда или крестике, кликом мимо не считается.
+   * Вертикальное размещение этот слушатель не ставит.
+   */
+  useEffect(() => {
+    if (!isSearchDismissable) {
+      return;
+    }
+
+    let pointerDownInside = false;
+
+    function isSearchClick(target: Node): boolean {
+      if (
+        searchRowRef.current?.contains(target) ||
+        searchActionRef.current?.contains(target)
+      ) {
+        return true;
+      }
+
+      return target instanceof Element && target.closest('[data-slot="clear"]') !== null;
+    }
+
+    function handlePointerDown(event: globalThis.PointerEvent): void {
+      const { target } = event;
+
+      pointerDownInside = target instanceof Node && isSearchClick(target);
+    }
+
+    function handleClick(event: globalThis.MouseEvent): void {
+      const startedInside = pointerDownInside;
+
+      pointerDownInside = false;
+
+      if (startedInside) {
+        return;
+      }
+
+      const { target } = event;
+
+      if (target instanceof Node && isSearchClick(target)) {
+        return;
+      }
+
+      dismissOpenSearch();
+    }
+
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('click', handleClick);
+
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('click', handleClick);
+    };
+  }, [isSearchDismissable]);
 
   if (!isCollapsed && isSearchOpen) {
     setIsSearchOpen(false);
@@ -566,14 +845,25 @@ function Toolbar({
     setIsSearchOpen(true);
   }
 
+  if ((!showSearchField || !isHorizontal) && searchSlide !== 'closed') {
+    setSearchSlide('closed');
+  }
+
   if (!showSearchField && isQueryFocused) {
     setIsQueryFocused(false);
   }
 
   const isSearchFieldVisible = showSearchField && (!isCollapsed || isSearchOpen);
-  const rowActions = isCollapsed
-    ? insertToolbarCollapsibleActions(actions, collapsibleRows)
-    : actions;
+  const isSearchSlid =
+    searchSlide === 'fading' || searchSlide === 'open' || searchSlide === 'opening';
+  const isSearchInert = isHorizontal
+    ? searchSlide === 'closed' || searchSlide === 'opening'
+    : !isSearchFieldVisible;
+  const showFieldIcon = isHorizontal || showSearchFieldIcon;
+  const rowActions =
+    isCollapsed || (isHorizontal && showSearchField)
+      ? insertToolbarCollapsibleActions(actions, collapsibleRows)
+      : actions;
   const actionBorderProps = resolveBorderProps(
     showActionBorder ?? false,
     undefined,
@@ -587,7 +877,7 @@ function Toolbar({
     showSearchFieldShadow
   );
   const searchIconProps = resolveSearchFieldIconProps(
-    showSearchFieldIcon,
+    showFieldIcon,
     searchFieldIcon,
     searchFieldIconPosition,
     searchFieldIconTone
@@ -600,58 +890,81 @@ function Toolbar({
     showSearchFieldClearButton,
     searchClearName
   );
+  const actionRow = (
+    <IconButtonRow
+      actions={rowActions}
+      justifySelf="center"
+      rovingFocus
+      shape={actionShape}
+      size={size}
+      {...actionBorderProps}
+    />
+  );
+  const searchRow = showSearchField && (
+    <StyledToolbarSearchRow
+      background={background}
+      collapsed={isCollapsed}
+      fading={searchSlide === 'fading'}
+      inert={isSearchInert ? true : undefined}
+      placement={searchPlacement}
+      ref={searchRowRef}
+      slid={isSearchSlid}
+      visible={isHorizontal ? true : isSearchFieldVisible}
+      onTransitionEnd={handleSearchRowTransitionEnd}
+    >
+      <StyledToolbarSearchClip visible={isHorizontal ? true : isSearchFieldVisible}>
+        <SearchField
+          aria-label={searchName}
+          disabled={searchDisabled}
+          iconFill={showFieldIcon ? searchFieldIconFill : undefined}
+          id={searchFieldId}
+          placeholder={searchPlaceholder?.trim() !== '' ? searchPlaceholder : undefined}
+          ref={searchInputRef}
+          shape={searchShape ?? shape}
+          showOutline={
+            isHorizontal
+              ? searchSlide === 'open' && showSearchFieldOutline
+              : showSearchFieldOutline
+          }
+          size={fieldSize}
+          tinted={tinted}
+          value={query}
+          onBlur={handleQueryBlur}
+          onChange={handleQueryChange}
+          onClear={handleClear}
+          onFocus={handleQueryFocus}
+          onIconClick={isHorizontal ? beginHorizontalSearchClose : undefined}
+          onKeyDown={handleQueryKeyDown}
+          {...searchBorderProps}
+          {...searchClearProps}
+          {...searchIconProps}
+        />
+      </StyledToolbarSearchClip>
+    </StyledToolbarSearchRow>
+  );
 
   return (
     <StyledToolbar
       aria-label={ariaLabel}
+      background={background}
       collapsed={isCollapsed}
       ref={setRootRef}
       role="toolbar"
       shape={shape}
-      showSearchField={isSearchFieldVisible}
+      showSearchField={isHorizontal ? false : isSearchFieldVisible}
       size={size}
       {...rest}
     >
-      <IconButtonRow
-        actions={rowActions}
-        justifySelf="center"
-        rovingFocus
-        shape={actionShape}
-        size={size}
-        {...actionBorderProps}
-      />
-      {showSearchField && (
-        <StyledToolbarSearchRow
-          collapsed={isCollapsed}
-          inert={isSearchFieldVisible ? undefined : true}
-          visible={isSearchFieldVisible}
-        >
-          <StyledToolbarSearchClip visible={isSearchFieldVisible}>
-            <SearchField
-              aria-label={searchName}
-              disabled={searchDisabled}
-              iconFill={showSearchFieldIcon ? searchFieldIconFill : undefined}
-              id={searchFieldId}
-              placeholder={
-                searchPlaceholder?.trim() !== '' ? searchPlaceholder : undefined
-              }
-              ref={searchInputRef}
-              shape={searchShape ?? shape}
-              showOutline={showSearchFieldOutline}
-              size={fieldSize}
-              tinted={tinted}
-              value={query}
-              onBlur={handleQueryBlur}
-              onChange={handleQueryChange}
-              onClear={handleClear}
-              onFocus={handleQueryFocus}
-              onKeyDown={handleQueryKeyDown}
-              {...searchBorderProps}
-              {...searchClearProps}
-              {...searchIconProps}
-            />
-          </StyledToolbarSearchClip>
-        </StyledToolbarSearchRow>
+      {isHorizontal && showSearchField ? (
+        <StyledToolbarSearchLayer>
+          {actionRow}
+          {searchRow}
+        </StyledToolbarSearchLayer>
+      ) : (
+        <>
+          {actionRow}
+          {searchRow}
+        </>
       )}
     </StyledToolbar>
   );
@@ -659,8 +972,10 @@ function Toolbar({
 
 /* eslint-disable react-refresh/only-export-components -- хелперы витрины */
 export {
+  DEFAULT_TOOLBAR_SEARCH_PLACEMENT,
   DEFAULT_TOOLBAR_SEARCH_TITLE,
   Toolbar,
   resolveToolbarActionRowInlineSizePx,
   resolveToolbarFieldSize,
+  type ToolbarSearchPlacement,
 };

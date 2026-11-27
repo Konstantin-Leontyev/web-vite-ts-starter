@@ -3,13 +3,14 @@
  * Определяет внешний вид компонента Toolbar.
  *
  * Основные задачи:
- * 1. Типизировать пропсы через `ToolbarStyleProps`
+ * 1. Типизировать пропсы через `ToolbarStyleProps` и размещение поля через
+ *    `ToolbarSearchPlacement`
  * 2. Хранить внутренний отступ поверхности в `TOOLBAR_PADDING` и отступ рядов
  *    в `TOOLBAR_ROW_GAP`
  * 3. Предоставить функции `resolveToolbarActionRowInlineSizePx` и
  *    `resolveToolbarFieldSize`
- * 4. Предоставить styled-узлы `StyledToolbar`, `StyledToolbarSearchAction`,
- *    `StyledToolbarSearchRow` и `StyledToolbarSearchClip`
+ * 4. Предоставить styled-узлы `StyledToolbar`, `StyledToolbarSearchLayer`,
+ *    `StyledToolbarSearchAction`, `StyledToolbarSearchRow` и `StyledToolbarSearchClip`
  *
  * Потребители:
  *  - `src/ui/toolbar/index.tsx` — собирает компонент Toolbar
@@ -243,20 +244,50 @@ export const StyledToolbar = styled.div.withConfig({
 `;
 
 /**
+ * StyledToolbarSearchLayer — задаёт слой ряда и горизонтального поля компонента Toolbar.
+ * Базируется на `<div>`.
+ *
+ * Встроенные стили:
+ *  - `position: relative` — якорь абсолютного поля поверх кнопок
+ *  - `z-index: 0` — контекст наложения, в котором лупа ряда выше поля
+ *  - `display: grid` — ряд и поле в одной ячейке, высота панели не растёт
+ */
+export const StyledToolbarSearchLayer = styled.div`
+  position: relative;
+  z-index: 0;
+  display: grid;
+`;
+
+/**
+ * TOOLBAR_SEARCH_ACTION_PROP_NAMES — хранит имена пропсов стилизации кнопки поиска в ряду.
+ */
+const TOOLBAR_SEARCH_ACTION_PROP_NAMES = new Set<string>(['raised']);
+
+/**
  * StyledToolbarSearchAction — задаёт появление иконки поиска компонента Toolbar.
- * Базируется на `<span>`.
+ * Базируется на `<span>` и принимает проп `raised`.
  *
  * Встроенные стили:
  *  - `transform: scale(1)` и `@starting-style` со значением `scale(0)` — иконка
  *    вырастает при входе в ряд
+ *  - `position: relative` и `z-index: 2` при `raised` — кнопка ряда выше
+ *    горизонтального поля. Вертикаль этот признак не берёт
  *
  * Генерация стилей:
  *  - `getTransitionStyles` — переход `transform`
  */
-export const StyledToolbarSearchAction = styled.span`
+export const StyledToolbarSearchAction = styled.span.withConfig({
+  shouldForwardProp: (prop) => !TOOLBAR_SEARCH_ACTION_PROP_NAMES.has(prop),
+})<{ raised: boolean }>`
   display: grid;
   transform: scale(1);
   ${getTransitionStyles('transform', MOTION_CONTROL_DURATION)}
+  ${(props) =>
+    props.raised &&
+    `
+      position: relative;
+      z-index: 2;
+    `}
 
   @starting-style {
     transform: scale(0);
@@ -264,24 +295,96 @@ export const StyledToolbarSearchAction = styled.span`
 `;
 
 /**
+ * ToolbarSearchPlacement — представляет размещение поля поиска.
+ * `vertical` ставит поле второй строкой и схлопывает его по ширине родителя.
+ * `horizontal` выезжает тем же полем из лупы ряда вправо поверх кнопок.
+ * Высота панели не растёт, порога и второй строки нет.
+ */
+export type ToolbarSearchPlacement = 'horizontal' | 'vertical';
+
+/**
  * ToolbarSearchRowStyleProps — представляет пропсы стилизации строки поля поиска.
  *
- * @property collapsed — включает нулевую ширину строки с минимумом на всю панель
- * @property visible — включает раскрытие строки
+ * @property background — заливка горизонтального поля, та же, что у панели
+ * @property collapsed — при вертикальном размещении включает нулевую ширину строки
+ *   с минимумом на всю панель
+ * @property fading — включает такт погасшей обводки при ещё раскрытом поле.
+ *   Переход `outline-color` той же длительности, по его концу начинается уезд
+ * @property placement — размещение поля: вторая строка или выезд поверх ряда
+ * @property slid — включает раскрытый выезд. Выключенный прячет поле в лупу ряда
+ * @property visible — при вертикальном размещении включает раскрытие строки
  */
 type ToolbarSearchRowStyleProps = {
+  background?: SurfaceBackgroundPreset;
   collapsed: boolean;
+  fading: boolean;
+  placement: ToolbarSearchPlacement;
+  slid: boolean;
   visible: boolean;
 };
 
 /**
  * TOOLBAR_SEARCH_ROW_PROP_NAMES — хранит имена пропсов стилизации строки поля поиска.
  */
-const TOOLBAR_SEARCH_ROW_PROP_NAMES = new Set<string>(['collapsed', 'visible']);
+const TOOLBAR_SEARCH_ROW_PROP_NAMES = new Set<string>([
+  'background',
+  'collapsed',
+  'fading',
+  'placement',
+  'slid',
+  'visible',
+]);
+
+/**
+ * getToolbarSearchRowHorizontalStyles — возвращает CSS-правила для узла
+ * `StyledToolbarSearchRow` при размещении `horizontal`: выезд поля из лупы
+ * вправо поверх кнопок.
+ * Заливка совпадает с панелью. Выезд и уезд идут `clip-path` через
+ * `getTransitionStyles` и `MOTION_CONTROL_DURATION`. На такте `fading` поле
+ * остаётся раскрытым, переход идёт у `outline-color` той же длительности.
+ * Высота панели не растёт.
+ *
+ * @param props пропсы строки поля поиска и тема
+ * @returns CSS-правила, каждое с новой строки
+ */
+function getToolbarSearchRowHorizontalStyles(
+  props: ToolbarSearchRowStyleProps & { theme: AppTheme }
+): string {
+  const theme = getTheme(props);
+  const { background = DEFAULT_SURFACE_BACKGROUND, fading, slid } = props;
+  const room = getSpacingValue(TOOLBAR_PADDING);
+  const edge = `calc(${room} * -1)`;
+  const openClip = `inset(${edge} ${edge} ${edge} ${edge})`;
+  const closedInlineEnd = `calc(100% + ${room})`;
+  const clip = slid ? openClip : `inset(${edge} ${closedInlineEnd} ${edge} ${edge})`;
+  const rtlClip = slid ? openClip : `inset(${edge} ${edge} ${edge} ${closedInlineEnd})`;
+  const outlineColor = fading ? 'rgb(255 255 255 / 0)' : 'transparent';
+
+  return `
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background-color: ${getSurfaceBackgroundColor(theme, background)};
+    clip-path: ${clip};
+    outline-style: none;
+    outline-color: ${outlineColor};
+
+    &:dir(rtl) {
+      clip-path: ${rtlClip};
+    }
+
+    ${
+      fading
+        ? getTransitionStyles('outline-color', MOTION_CONTROL_DURATION)
+        : getTransitionStyles('clip-path', MOTION_CONTROL_DURATION)
+    }
+  `;
+}
 
 /**
  * getToolbarSearchRowStyles — возвращает CSS-правила для узла `StyledToolbarSearchRow`:
  * ширину при схлопывании и раскрытие строки.
+ * При `placement` `horizontal` возвращает выезд поля и не выполняет шаги ниже.
  *
  * Как работает:
  * 1. При `collapsed` ставит `inline-size: 0` и `min-inline-size: 100%`: строка
@@ -293,7 +396,13 @@ const TOOLBAR_SEARCH_ROW_PROP_NAMES = new Set<string>(['collapsed', 'visible']);
  * @param props пропсы строки поля поиска
  * @returns CSS-правила, каждое с новой строки
  */
-function getToolbarSearchRowStyles(props: ToolbarSearchRowStyleProps): string {
+function getToolbarSearchRowStyles(
+  props: ToolbarSearchRowStyleProps & { theme: AppTheme }
+): string {
+  if (props.placement === 'horizontal') {
+    return getToolbarSearchRowHorizontalStyles(props);
+  }
+
   const styles: string[] = [];
 
   if (props.collapsed) {
@@ -310,20 +419,25 @@ function getToolbarSearchRowStyles(props: ToolbarSearchRowStyleProps): string {
     styles.push('opacity: 0;');
   }
 
+  styles.push(
+    getTransitionStyles('grid-template-rows, opacity', MOTION_CONTROL_DURATION)
+  );
+
   return styles.join('\n');
 }
 
 /**
  * StyledToolbarSearchRow — задаёт строку поля поиска компонента Toolbar.
- * Базируется на `<div>` и принимает пропсы `collapsed` и `visible`.
+ * Базируется на `<div>` и принимает пропсы `background`, `collapsed`, `fading`,
+ * `placement`, `slid` и `visible`.
  *
  * Встроенные стили:
  *  - `display: grid` — строка схлопывается через `grid-template-rows`
  *  - `min-block-size: 0` — минимум высоты скрытой строки
  *
  * Генерация стилей:
- *  - `getToolbarSearchRowStyles` — ширина при схлопывании и раскрытие строки
- *  - `getTransitionStyles` — переход `grid-template-rows` и `opacity`
+ *  - `getToolbarSearchRowStyles` — ширина вертикальной строки или выезд
+ *    горизонтального поля, и переход через `getTransitionStyles`
  */
 export const StyledToolbarSearchRow = styled.div.withConfig({
   shouldForwardProp: (prop) => !TOOLBAR_SEARCH_ROW_PROP_NAMES.has(prop),
@@ -331,7 +445,6 @@ export const StyledToolbarSearchRow = styled.div.withConfig({
   display: grid;
   min-block-size: 0;
   ${(props) => getToolbarSearchRowStyles(props)}
-  ${getTransitionStyles('grid-template-rows, opacity', MOTION_CONTROL_DURATION)}
 `;
 
 /**

@@ -19,6 +19,7 @@ import { type ChangeEvent } from 'react';
 
 import { Checkbox } from '@ui/checkbox';
 import { getIconPadding, type IconPosition, type IconSizePreset } from '@ui/icon';
+import { Listbox, type ListboxOption } from '@ui/listbox';
 import {
   DEFAULT_SHAPE_PRESET,
   SHAPE_PRESET_KEYS,
@@ -28,7 +29,11 @@ import {
 } from '@ui/presets';
 import { type SurfaceBackgroundPreset } from '@ui/surface';
 import { type TonePreset } from '@ui/tones';
-import { DEFAULT_TOOLBAR_SEARCH_TITLE, resolveToolbarFieldSize } from '@ui/toolbar';
+import {
+  DEFAULT_TOOLBAR_SEARCH_TITLE,
+  resolveToolbarFieldSize,
+  type ToolbarSearchPlacement,
+} from '@ui/toolbar';
 
 import { ActionBorderGroup } from '../action-border-group';
 import { BackgroundListbox } from '../background-listbox';
@@ -40,6 +45,17 @@ import { ICON_OPTIONS, type IconKey } from '../showcase-icon-options';
 import { StyledSettingsForm } from '../showcase.styles';
 import { SizeListbox } from '../size-listbox';
 import { TextGroup } from '../text-group';
+
+/**
+ * TOOLBAR_SEARCH_PLACEMENT_OPTIONS — задаёт перечень размещения поля поиска.
+ * Подписи — `vertical` и `horizontal`.
+ * Используется в панелях настроек витрины дизайн-системы: `Listbox` принимает его
+ * пропом `options`.
+ */
+const TOOLBAR_SEARCH_PLACEMENT_OPTIONS: ListboxOption[] = [
+  { label: 'vertical', value: 'vertical' },
+  { label: 'horizontal', value: 'horizontal' },
+];
 
 /**
  * ToolbarWidgetState — представляет состояние настроек компонента Toolbar в витрине дизайн-системы.
@@ -59,6 +75,7 @@ import { TextGroup } from '../text-group';
  * @property searchFieldIconTone — тон секции лупы поля поиска
  * @property searchIconKey — витринный ключ глифа лупы поля поиска
  * @property searchPlaceholder — плейсхолдер поля поиска
+ * @property searchPlacement — размещение поля поиска
  * @property searchShape — форма поля поиска
  * @property searchSize — размер поля поиска
  * @property searchTitle — подсказка кнопки поиска
@@ -87,6 +104,7 @@ export type ToolbarWidgetState = {
   searchFieldIconTone: TonePreset;
   searchIconKey: IconKey;
   searchPlaceholder: string;
+  searchPlacement: ToolbarSearchPlacement;
   searchShape: ShapePreset;
   searchSize: SizePreset;
   searchTitle: string;
@@ -199,6 +217,15 @@ export function ToolbarSettings({ onChange, state }: ToolbarSettingsProps) {
 
       {state.showSearchField && (
         <>
+          <Listbox
+            label="Search placement:"
+            options={TOOLBAR_SEARCH_PLACEMENT_OPTIONS}
+            value={state.searchPlacement}
+            onChange={(value) =>
+              onChange('searchPlacement', value as ToolbarSearchPlacement)
+            }
+          />
+
           <TextGroup
             contents={[
               {

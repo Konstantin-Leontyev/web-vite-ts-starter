@@ -136,7 +136,11 @@ import {
 } from '@ui/text';
 import { DEFAULT_TEXT_ACTION_SHOW_UNDERLINE, TextAction } from '@ui/text-action';
 import { DEFAULT_TONE } from '@ui/tones';
-import { DEFAULT_TOOLBAR_SEARCH_TITLE, Toolbar } from '@ui/toolbar';
+import {
+  DEFAULT_TOOLBAR_SEARCH_PLACEMENT,
+  DEFAULT_TOOLBAR_SEARCH_TITLE,
+  Toolbar,
+} from '@ui/toolbar';
 
 import { ButtonSettings, type ButtonWidgetState } from './button-settings';
 import { CardSettings, type CardWidgetState } from './card-settings';
@@ -1049,6 +1053,7 @@ const DEFAULT_TOOLBAR_STATE: ToolbarWidgetState = {
   searchFieldIconPosition: DEFAULT_SEARCH_FIELD_ICON_POSITION,
   searchFieldIconTone: DEFAULT_TONE,
   searchPlaceholder: DEFAULT_SEARCH_FIELD_PLACEHOLDER,
+  searchPlacement: DEFAULT_TOOLBAR_SEARCH_PLACEMENT,
   searchShape: DEFAULT_SHAPE_PRESET,
   searchTitle: DEFAULT_TOOLBAR_SEARCH_TITLE,
   showSearchFieldBorder: DEFAULT_SHOW_BORDER,
@@ -1317,12 +1322,14 @@ function resolveToolbarPreviewSearchProps(state: ToolbarWidgetState) {
 
   if (state.searchTitle.trim() === '') {
     return {
+      searchPlacement: state.searchPlacement,
       shape: state.shape,
       ...searchProps,
     };
   }
 
   return {
+    searchPlacement: state.searchPlacement,
     shape: state.shape,
     ...searchProps,
     searchAriaLabel: state.searchTitle,
