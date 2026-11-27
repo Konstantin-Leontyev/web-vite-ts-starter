@@ -31,6 +31,7 @@ import { type ReactNode } from 'react';
 import {
   AddCircleIcon,
   AiIcon,
+  BilingualIcon,
   ChatIcon,
   ChatRoundCheckIcon,
   CheckCircleIcon,
@@ -68,6 +69,7 @@ import { type SpacingValue } from '@ui/spacing';
 const ICONS = {
   'add-circle': () => <AddCircleIcon />,
   ai: () => <AiIcon />,
+  bilingual: () => <BilingualIcon />,
   chat: () => <ChatIcon />,
   'chat-round-check': () => <ChatRoundCheckIcon />,
   'check-circle': () => <CheckCircleIcon />,

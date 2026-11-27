@@ -13,6 +13,7 @@
 export { AddCircleIcon } from './add-circle';
 export { AiIcon } from './ai';
 export { AvatarIcon } from './avatar';
+export { BilingualIcon } from './bilingual';
 export { CalendarIcon } from './calendar';
 export { ChatIcon } from './chat';
 export { ChatRoundCheckIcon } from './chat-round-check';
