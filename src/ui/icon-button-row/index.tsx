@@ -18,8 +18,8 @@
  * 2. Типизировать пропсы через `IconButtonRowProps`
  * 3. Экспортировать тип `IconButtonRowAction`
  * 4. Реэкспортировать `ICON_BUTTON_ROW_COLUMN_GAP`
- * 5. При включённом `rovingFocus` вести одну Tab-остановку и перемещать фокус
- *    между действиями стрелками, Home и End. Ранний выход — только когда у триггера
+ * 5. При включённом `rovingFocus` оставлять каждую кнопку с именем в порядке Tab
+ *    и перемещать фокус между действиями стрелками, Home и End. Ранний выход — только когда у триггера
  *    вместе `aria-expanded` и `aria-haspopup="listbox"`. Лупа раскрытия строки
  *    стрелки ряда не забирает. Цель фокуса слота — первая
  *    кнопка внутри: слот рассчитан на вид `icon` с одной кнопкой-триггером.
@@ -37,7 +37,6 @@
 import {
   cloneElement,
   isValidElement,
-  useLayoutEffect,
   useRef,
   useState,
   type ComponentPropsWithRef,
@@ -338,21 +337,10 @@ function resolveNavigableEdgeIndex(
 /**
  * resolveActionTabIndex — возвращает `tabIndex` кнопки действия.
  *
- * @param rovingFocus включён ли roving focus
- * @param isCurrent является ли действие текущим в roving
  * @param hasAriaLabel есть ли у действия доступное имя
- * @returns при roving focus — `0` у текущего действия с именем и `-1` у остальных,
- *   иначе `-1` без имени и `undefined` с именем
+ * @returns `-1` без имени и `undefined` с именем: кнопка с именем остаётся в порядке Tab
  */
-function resolveActionTabIndex(
-  rovingFocus: boolean,
-  isCurrent: boolean,
-  hasAriaLabel: boolean
-): number | undefined {
-  if (rovingFocus) {
-    return isCurrent && hasAriaLabel ? 0 : -1;
-  }
-
+function resolveActionTabIndex(hasAriaLabel: boolean): number | undefined {
   return hasAriaLabel ? undefined : -1;
 }
 
@@ -388,38 +376,6 @@ function IconButtonRow({
       setCurrentIndex(nextIndex);
     }
   }
-
-  /**
-   * Выставляет `tabIndex` на кнопку внутри слота `control`.
-   * Держит одну Tab-остановку ряда при `rovingFocus`.
-   */
-  useLayoutEffect(() => {
-    if (!rovingFocus) {
-      return;
-    }
-
-    actions.forEach((action, index) => {
-      if (!isControlAction(action)) {
-        return;
-      }
-
-      const button = resolveActionFocusTarget(action, itemRefs.current[index]);
-
-      if (!button) {
-        return;
-      }
-
-      const tabIndex = resolveActionTabIndex(
-        rovingFocus,
-        index === currentIndex && isActionNavigable(action),
-        true
-      );
-
-      if (tabIndex !== undefined) {
-        button.tabIndex = tabIndex;
-      }
-    });
-  }, [actions, currentIndex, rovingFocus]);
 
   if (actions.length === 0) {
     return null;
@@ -526,11 +482,7 @@ function IconButtonRow({
             shape={shape}
             size={size}
             {...actionBorderProps}
-            tabIndex={resolveActionTabIndex(
-              rovingFocus,
-              index === currentIndex && isActionNavigable(action),
-              Boolean(action.ariaLabel)
-            )}
+            tabIndex={resolveActionTabIndex(Boolean(action.ariaLabel))}
             title={action.title}
             onClick={(event) => handleActionClick(action, event)}
             onFocus={rovingFocus ? () => setCurrentIndex(index) : undefined}

@@ -115,6 +115,11 @@ export function useFocus({
 }: UseFocusOptions): void {
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
+  /**
+   * При включении ловушки запоминает элемент под фокусом и ставит удержание
+   * `Tab` внутри контейнера.
+   * Подписка живёт до выключения ловушки, очистку возвращает `mountFocus`.
+   */
   useEffect(() => {
     if (!active) {
       return;

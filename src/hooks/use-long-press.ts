@@ -79,6 +79,12 @@ export function useLongPress({
     }
   }
 
+  /**
+   * Синхронизирует `delayMsRef`, `disabledRef` и `onLongPressRef` с актуальными опциями
+   * и гасит запущенный таймер при выключении распознавания.
+   * Обработчики указателя и колбэк таймера читают опции из ссылок, поэтому запущенный
+   * таймер срабатывает с актуальными задержкой и обработчиком.
+   */
   useEffect(() => {
     delayMsRef.current = delayMs;
     disabledRef.current = disabled;
@@ -89,6 +95,10 @@ export function useLongPress({
     }
   }, [delayMs, disabled, onLongPress]);
 
+  /**
+   * Отменяет таймер долгого нажатия при удалении компонента из DOM.
+   * Без очистки таймер срабатывает после удаления узла.
+   */
   useEffect(() => () => clearTimer(), []);
 
   function handlePointerDown(): void {

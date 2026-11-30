@@ -59,11 +59,13 @@ const SHOWCASE_WIDGET_FULL_ROW_BLOCK_SIZE = '22rem';
 const SHOWCASE_WIDGET_COLUMN_COUNT = 4;
 
 /**
- * SHOWCASE_TOOLBAR_ACTION_COUNT — задаёт ширину ряда из семи окон для порога карточки.
- * Лупа в это число не входит: она уже ушла в строку поиска.
+ * SHOWCASE_TOOLBAR_ACTION_COUNT — задаёт ширину ряда из шести окон для порога карточки.
+ * Число совпадает с кнопками демо-ряда Toolbar. Лупа в это число не входит:
+ * порог схлопывания считает кнопку-лупу и выходит на окно шире пола колонки,
+ * поэтому лупа уходит в поле раньше, чем колонка упирается в минимум сетки.
  * Используется в `resolveShowcaseWidgetMinInlineSize`.
  */
-const SHOWCASE_TOOLBAR_ACTION_COUNT = 7;
+const SHOWCASE_TOOLBAR_ACTION_COUNT = 6;
 
 /**
  * SHOWCASE_PANEL_BREAKPOINT_OFFSET — задаёт сдвиг порога на пиксель ниже суммы.

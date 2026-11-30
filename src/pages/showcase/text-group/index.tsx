@@ -192,6 +192,10 @@ export function TextGroup({
   const showSetCheckbox = hasContents && !hasContentValue;
   const shouldFocusContent = hasContents && isSetChecked;
 
+  /**
+   * Ставит каретку в первое поле содержимого, раскрытое отметкой `Set*`.
+   * Фокус ставится до отрисовки кадра: каретка появляется вместе с полем.
+   */
   useLayoutEffect(() => {
     if (shouldFocusContent) {
       contentInputRef.current?.focus();

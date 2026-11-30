@@ -61,12 +61,22 @@ export function useAnchoredDismiss({
 }: UseAnchoredDismissOptions): void {
   const zoneRefsRef = useRef(zoneRefs);
 
+  /**
+   * Держит актуальный перечень зон для слушателей закрытия.
+   * Слушатели подписываются один раз на время активности слоя и читают
+   * зоны из `zoneRefsRef`, поэтому смена массива не переустанавливает подписку.
+   */
   useEffect(() => {
     zoneRefsRef.current = zoneRefs;
   }, [zoneRefs]);
 
   const onDismissEvent = useEffectEvent(onDismiss);
 
+  /**
+   * Ставит слушателей закрытия на время активности слоя.
+   * Обработчик `onDismiss` обёрнут в `useEffectEvent`: смена ссылки колбэка
+   * не переустанавливает подписку и не создаёт наблюдателя якоря заново.
+   */
   useEffect(() => {
     if (!active) {
       return;

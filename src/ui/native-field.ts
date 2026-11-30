@@ -23,6 +23,10 @@ import { getTextProperties } from '@ui/text';
  * getNativeFieldStyles — возвращает CSS-правила общей коробки нативного поля:
  * заполнение ряда, отступ по размеру, типографику, сброс рамки и фона, гашение
  * контура фокуса.
+ * Пока крестик в ряду, правого отступа у текста нет: воздух до крестика даёт
+ * пустота внутри его окна. Крестика нет — текст держит отступ шкалы с обеих
+ * сторон. Признак — атрибут `data-has-clear` на ряде, не смежность поля
+ * и крестика: при иконке в конце поля между ними стоит секция иконки.
  * Правила `::-webkit-search-cancel-button` и `::-webkit-search-decoration`
  * на обычный Input не действуют, ошибок не порождают и вынесены, чтобы не
  * держать две копии.
@@ -38,6 +42,9 @@ export function getNativeFieldStyles(size: SizePreset = DEFAULT_SIZE_PRESET): st
     block-size: 100%;
     min-block-size: 0;
     padding-inline: ${getPaddingInline(size)};
+    [data-has-clear='true'] > & {
+      padding-inline-end: 0;
+    }
     ${getTextProperties(getTextSize(size))}
     border: none;
     background-color: transparent;
